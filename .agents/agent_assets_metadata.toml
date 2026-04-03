@@ -1,0 +1,26 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "1FO0pgYU9LmmPUxViYuhg"
+uri = "file://artifacts/expense-iq-landing/public/hero-desk.png"
+type = "image"
+title = "Student desk with finance app"
+
+[[generated]]
+id = "IDU20b8HJmWfHWzVlZ43u"
+uri = "file://artifacts/expense-iq-landing/public/feature-triggers.png"
+type = "image"
+title = "Emotional spending illustration"
+
+[[generated]]
+id = "wNio-EPk6sQEP8M4_9h1N"
+uri = "file://artifacts/expense-iq-landing/public/feature-fomo.png"
+type = "image"
+title = "FOMO tracking illustration"
+
+[[generated]]
+id = "OQeImKFC3Nie0D7XAe7Fh"
+uri = "file://artifacts/expense-iq-landing/public/app-mockup.png"
+type = "image"
+title = "Minimalist finance app UI mockup"

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/app/"
+title = "Expense IQ — App"
+version = "1.0.0"
+id = "artifacts/expense-iq-app"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/app/" ]
+localPort = 23882
+
+[services.development]
+run = "pnpm --filter @workspace/expense-iq-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/expense-iq-app", "run", "build" ]
+publicDir = "artifacts/expense-iq-app/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23882"
+BASE_PATH = "/app/"

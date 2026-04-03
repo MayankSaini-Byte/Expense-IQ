@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Expense IQ — Landing Page"
+version = "1.0.0"
+id = "artifacts/expense-iq-landing"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18253
+
+[services.development]
+run = "pnpm --filter @workspace/expense-iq-landing run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/expense-iq-landing", "run", "build" ]
+publicDir = "artifacts/expense-iq-landing/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18253"
+BASE_PATH = "/"
