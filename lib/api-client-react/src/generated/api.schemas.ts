@@ -9,6 +9,19 @@ export interface HealthStatus {
   status: string;
 }
 
+/**
+ * How worthwhile was this purchase?
+ */
+export type TransactionPurchaseValue =
+  (typeof TransactionPurchaseValue)[keyof typeof TransactionPurchaseValue];
+
+export const TransactionPurchaseValue = {
+  essential: "essential",
+  worthwhile: "worthwhile",
+  impulse: "impulse",
+  regret: "regret",
+} as const;
+
 export interface Transaction {
   id: number;
   amount: number;
@@ -18,16 +31,33 @@ export interface Transaction {
   triggerId?: number;
   triggerName?: string;
   triggerEmoji?: string;
+  /** How worthwhile was this purchase? */
+  purchaseValue?: TransactionPurchaseValue;
   date: string;
   note?: string;
   createdAt: string;
 }
+
+/**
+ * How worthwhile was this purchase?
+ */
+export type CreateTransactionBodyPurchaseValue =
+  (typeof CreateTransactionBodyPurchaseValue)[keyof typeof CreateTransactionBodyPurchaseValue];
+
+export const CreateTransactionBodyPurchaseValue = {
+  essential: "essential",
+  worthwhile: "worthwhile",
+  impulse: "impulse",
+  regret: "regret",
+} as const;
 
 export interface CreateTransactionBody {
   amount: number;
   description: string;
   categoryId: number;
   triggerId?: number;
+  /** How worthwhile was this purchase? */
+  purchaseValue?: CreateTransactionBodyPurchaseValue;
   date: string;
   note?: string;
 }

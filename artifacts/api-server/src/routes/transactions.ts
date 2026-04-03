@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { db, transactionsTable, categoriesTable, triggersTable } from "@workspace/db";
 import {
   ListTransactionsQueryParams,
@@ -28,6 +28,7 @@ async function enrichTransaction(tx: typeof transactionsTable.$inferSelect) {
     triggerId: tx.triggerId ?? undefined,
     triggerName: trigger?.name ?? undefined,
     triggerEmoji: trigger?.emoji ?? undefined,
+    purchaseValue: (tx.purchaseValue as "essential" | "worthwhile" | "impulse" | "regret" | undefined) ?? undefined,
     date: tx.date,
     note: tx.note ?? undefined,
     createdAt: tx.createdAt.toISOString(),
@@ -70,6 +71,7 @@ router.post("/transactions", async (req, res): Promise<void> => {
       description: parsed.data.description,
       categoryId: parsed.data.categoryId,
       triggerId: parsed.data.triggerId ?? null,
+      purchaseValue: parsed.data.purchaseValue ?? null,
       date: parsed.data.date,
       note: parsed.data.note ?? null,
     })

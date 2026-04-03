@@ -274,6 +274,10 @@ components:
           type: string
         triggerEmoji:
           type: string
+        purchaseValue:
+          type: string
+          enum: [essential, worthwhile, impulse, regret]
+          description: How worthwhile was this purchase?
         date:
           type: string
         note:
@@ -300,6 +304,10 @@ components:
           type: integer
         triggerId:
           type: integer
+        purchaseValue:
+          type: string
+          enum: [essential, worthwhile, impulse, regret]
+          description: How worthwhile was this purchase?
         date:
           type: string
         note:

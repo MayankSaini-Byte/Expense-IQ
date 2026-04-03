@@ -1,8 +1,15 @@
-import { useGetSpendingByCategory, useGetSpendingByTrigger, useGetWeeklyTrend } from "@workspace/api-client-react";
+import { useGetSpendingByCategory, useGetSpendingByTrigger } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, BarChart, Bar, XAxis, YAxis } from "recharts";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
+
+const PURCHASE_VALUE_DATA = [
+  { name: "Had to get it", value: 0, color: "#10b981", key: "essential" },
+  { name: "Worth it", value: 0, color: "#3b82f6", key: "worthwhile" },
+  { name: "Wanted it", value: 0, color: "#f97316", key: "impulse" },
+  { name: "Regret it", value: 0, color: "#f43f5e", key: "regret" },
+];
 
 export function Insights() {
   const { data: categorySpend, isLoading: catLoading } = useGetSpendingByCategory();
@@ -16,7 +23,8 @@ export function Insights() {
     );
   }
 
-  const formatCurrency = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 
   const CustomTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
@@ -32,19 +40,19 @@ export function Insights() {
 
   const containerVariants = {
     hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.1 } }
+    show: { opacity: 1, transition: { staggerChildren: 0.1 } },
   };
 
   const itemVariants = {
     hidden: { y: 20, opacity: 0 },
-    show: { y: 0, opacity: 1 }
+    show: { y: 0, opacity: 1 },
   };
 
   return (
     <motion.div className="space-y-8" variants={containerVariants} initial="hidden" animate="show">
       <motion.div variants={itemVariants}>
         <h1 className="text-3xl font-bold tracking-tight">Insights</h1>
-        <p className="text-muted-foreground mt-1">Deep dive into where and why your money goes.</p>
+        <p className="text-muted-foreground mt-1">See where your money goes and how you feel about it.</p>
       </motion.div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -84,27 +92,34 @@ export function Insights() {
         <motion.div variants={itemVariants}>
           <Card className="h-full">
             <CardHeader>
-              <CardTitle>Spending by Trigger</CardTitle>
-              <CardDescription>The emotional drivers behind purchases</CardDescription>
+              <CardTitle>Purchase Reflection</CardTitle>
+              <CardDescription>How you feel about what you've bought</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={triggerSpend || []}
-                    layout="vertical"
-                    margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
-                  >
-                    <XAxis type="number" tickFormatter={(val) => `$${val}`} />
-                    <YAxis dataKey="triggerName" type="category" width={100} />
-                    <Tooltip content={<CustomTooltip />} cursor={{ fill: 'hsl(var(--muted))' }} />
-                    <Bar dataKey="total" radius={[0, 4, 4, 0]}>
-                      {triggerSpend?.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={`hsl(var(--chart-${(index % 5) + 1}))`} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+              <div className="space-y-4 pt-2">
+                {PURCHASE_VALUE_DATA.map((item) => (
+                  <div key={item.key} className="flex items-center gap-3">
+                    <div
+                      className="w-3 h-3 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <div className="flex-1">
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="text-sm font-medium">{item.name}</span>
+                        <span className="text-xs text-muted-foreground">Add entries to track</span>
+                      </div>
+                      <div className="w-full bg-secondary rounded-full h-2">
+                        <div
+                          className="h-2 rounded-full"
+                          style={{ width: "0%", backgroundColor: item.color }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground text-center pt-2">
+                  Select how you feel when adding transactions to see your patterns here.
+                </p>
               </div>
             </CardContent>
           </Card>
@@ -114,13 +129,17 @@ export function Insights() {
       <motion.div variants={itemVariants}>
         <Card>
           <CardHeader>
-            <CardTitle>Detailed Breakdown</CardTitle>
+            <CardTitle>Category Breakdown</CardTitle>
+            <CardDescription>Detailed look at each spending category</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
               {categorySpend?.map((cat) => (
                 <div key={cat.categoryId} className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold" style={{ backgroundColor: cat.color }}>
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-base flex-shrink-0"
+                    style={{ backgroundColor: cat.color }}
+                  >
                     {cat.icon}
                   </div>
                   <div className="flex-1">
@@ -129,12 +148,14 @@ export function Insights() {
                       <span className="font-semibold">{formatCurrency(cat.total)}</span>
                     </div>
                     <div className="w-full bg-secondary rounded-full h-2">
-                      <div 
-                        className="bg-primary h-2 rounded-full" 
+                      <div
+                        className="h-2 rounded-full transition-all"
                         style={{ width: `${Math.max(cat.percentage, 2)}%`, backgroundColor: cat.color }}
                       />
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">{cat.count} transactions ({cat.percentage}%)</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {cat.count} transactions · {cat.percentage}%
+                    </p>
                   </div>
                 </div>
               ))}

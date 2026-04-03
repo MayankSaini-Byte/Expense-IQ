@@ -5,12 +5,15 @@
  * Expense IQ API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CreateTransactionBodyPurchaseValue } from "./createTransactionBodyPurchaseValue";
 
 export interface CreateTransactionBody {
   amount: number;
   description: string;
   categoryId: number;
   triggerId?: number;
+  /** How worthwhile was this purchase? */
+  purchaseValue?: CreateTransactionBodyPurchaseValue;
   date: string;
   note?: string;
 }

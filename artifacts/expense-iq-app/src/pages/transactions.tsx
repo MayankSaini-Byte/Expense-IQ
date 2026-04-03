@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { useListTransactions, useListCategories, useListTriggers, useCreateTransaction, useDeleteTransaction, getListTransactionsQueryKey, getGetDashboardInsightsQueryKey, getGetWeeklyTrendQueryKey, getGetRecentActivityQueryKey } from "@workspace/api-client-react";
+import { useListTransactions, useListCategories, useCreateTransaction, useDeleteTransaction, getListTransactionsQueryKey, getGetDashboardInsightsQueryKey, getGetWeeklyTrendQueryKey, getGetRecentActivityQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -12,16 +11,57 @@ import { Loader2, Plus, Search, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { cn } from "@/lib/utils";
+
+type PurchaseValue = "essential" | "worthwhile" | "impulse" | "regret";
+
+const PURCHASE_OPTIONS: { value: PurchaseValue; label: string; sublabel: string; color: string; activeClass: string }[] = [
+  {
+    value: "essential",
+    label: "Had to get it",
+    sublabel: "A genuine need",
+    color: "text-emerald-700",
+    activeClass: "border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-300",
+  },
+  {
+    value: "worthwhile",
+    label: "Worth it",
+    sublabel: "Planned & happy about it",
+    color: "text-blue-700",
+    activeClass: "border-blue-500 bg-blue-50 text-blue-800 ring-2 ring-blue-300",
+  },
+  {
+    value: "impulse",
+    label: "Wanted it in the moment",
+    sublabel: "Unplanned, but okay",
+    color: "text-orange-700",
+    activeClass: "border-orange-400 bg-orange-50 text-orange-800 ring-2 ring-orange-300",
+  },
+  {
+    value: "regret",
+    label: "Looking back… nah",
+    sublabel: "Could've skipped this one",
+    color: "text-rose-700",
+    activeClass: "border-rose-400 bg-rose-50 text-rose-800 ring-2 ring-rose-300",
+  },
+];
+
+const PURCHASE_VALUE_BADGES: Record<PurchaseValue, { label: string; className: string }> = {
+  essential: { label: "Had to get it", className: "bg-emerald-100 text-emerald-700" },
+  worthwhile: { label: "Worth it", className: "bg-blue-100 text-blue-700" },
+  impulse: { label: "Wanted it", className: "bg-orange-100 text-orange-700" },
+  regret: { label: "Regret it", className: "bg-rose-100 text-rose-700" },
+};
 
 const formSchema = z.object({
   amount: z.coerce.number().positive("Amount must be positive"),
   description: z.string().min(1, "Description is required"),
   categoryId: z.coerce.number().min(1, "Category is required"),
-  triggerId: z.coerce.number().optional().or(z.literal(0)),
+  purchaseValue: z.enum(["essential", "worthwhile", "impulse", "regret"]).optional(),
   date: z.string().min(1, "Date is required"),
   note: z.string().optional(),
 });
@@ -34,8 +74,7 @@ export function Transactions() {
 
   const { data: transactions, isLoading: txLoading } = useListTransactions();
   const { data: categories } = useListCategories();
-  const { data: triggers } = useListTriggers();
-  
+
   const createMutation = useCreateTransaction({
     mutation: {
       onSuccess: () => {
@@ -48,13 +87,13 @@ export function Transactions() {
           amount: 0,
           description: "",
           categoryId: 0,
-          triggerId: 0,
-          date: new Date().toISOString().split('T')[0],
-          note: ""
+          purchaseValue: undefined,
+          date: new Date().toISOString().split("T")[0],
+          note: "",
         });
-        toast({ title: "Transaction added successfully" });
-      }
-    }
+        toast({ title: "Transaction added" });
+      },
+    },
   });
 
   const deleteMutation = useDeleteTransaction({
@@ -65,8 +104,8 @@ export function Transactions() {
         queryClient.invalidateQueries({ queryKey: getGetWeeklyTrendQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetRecentActivityQueryKey() });
         toast({ title: "Transaction deleted" });
-      }
-    }
+      },
+    },
   });
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -75,9 +114,9 @@ export function Transactions() {
       amount: 0,
       description: "",
       categoryId: 0,
-      triggerId: 0,
-      date: new Date().toISOString().split('T')[0],
-      note: ""
+      purchaseValue: undefined,
+      date: new Date().toISOString().split("T")[0],
+      note: "",
     },
   });
 
@@ -87,19 +126,21 @@ export function Transactions() {
         amount: values.amount,
         description: values.description,
         categoryId: values.categoryId,
-        triggerId: values.triggerId === 0 ? undefined : values.triggerId,
+        purchaseValue: values.purchaseValue,
         date: values.date,
-        note: values.note
-      }
+        note: values.note,
+      },
     });
   };
 
-  const filteredTransactions = transactions?.filter(tx => 
-    tx.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    tx.categoryName.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredTransactions = transactions?.filter(
+    (tx) =>
+      tx.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      tx.categoryName.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const formatCurrency = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
 
   return (
     <div className="space-y-6">
@@ -114,57 +155,22 @@ export function Transactions() {
               <Plus className="h-4 w-4" /> Add Entry
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
+          <DialogContent className="sm:max-w-[460px]">
             <DialogHeader>
-              <DialogTitle>Add Transaction</DialogTitle>
+              <DialogTitle>New Transaction</DialogTitle>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 mt-4">
-                <FormField
-                  control={form.control}
-                  name="amount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Amount</FormLabel>
-                      <FormControl>
-                        <Input type="number" step="0.01" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Coffee at Starbucks" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 mt-2">
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
-                    name="categoryId"
+                    name="amount"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Category</FormLabel>
-                        <Select onValueChange={(v) => field.onChange(Number(v))} value={field.value?.toString()}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select..." />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {categories?.map(c => (
-                              <SelectItem key={c.id} value={c.id.toString()}>{c.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <FormLabel>Amount ($)</FormLabel>
+                        <FormControl>
+                          <Input type="number" step="0.01" {...field} />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -183,22 +189,38 @@ export function Transactions() {
                     )}
                   />
                 </div>
+
                 <FormField
                   control={form.control}
-                  name="triggerId"
+                  name="description"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Trigger (Optional)</FormLabel>
+                      <FormLabel>What did you spend on?</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g. Coffee, Netflix, Groceries…" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="categoryId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Category</FormLabel>
                       <Select onValueChange={(v) => field.onChange(Number(v))} value={field.value?.toString()}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="What made you buy this?" />
+                            <SelectValue placeholder="Pick a category…" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="0">None / Planned</SelectItem>
-                          {triggers?.map(t => (
-                            <SelectItem key={t.id} value={t.id.toString()}>{t.emoji} {t.name}</SelectItem>
+                          {categories?.map((c) => (
+                            <SelectItem key={c.id} value={c.id.toString()}>
+                              {c.name}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -206,6 +228,33 @@ export function Transactions() {
                     </FormItem>
                   )}
                 />
+
+                <Controller
+                  control={form.control}
+                  name="purchaseValue"
+                  render={({ field }) => (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium leading-none">How do you feel about this purchase?</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {PURCHASE_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => field.onChange(field.value === opt.value ? undefined : opt.value)}
+                            className={cn(
+                              "flex flex-col items-start p-3 rounded-xl border-2 border-border text-left transition-all duration-150 hover:border-primary/40 cursor-pointer",
+                              field.value === opt.value ? opt.activeClass : "bg-card"
+                            )}
+                          >
+                            <span className="text-sm font-semibold leading-snug">{opt.label}</span>
+                            <span className="text-xs text-muted-foreground mt-0.5">{opt.sublabel}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                />
+
                 <Button type="submit" className="w-full" disabled={createMutation.isPending}>
                   {createMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Save Entry
@@ -220,8 +269,8 @@ export function Transactions() {
         <CardHeader className="pb-3">
           <div className="flex items-center space-x-2">
             <Search className="h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search descriptions or categories..." 
+            <Input
+              placeholder="Search descriptions or categories…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="border-0 shadow-none focus-visible:ring-0 px-0"
@@ -241,7 +290,7 @@ export function Transactions() {
                     <TableHead>Date</TableHead>
                     <TableHead>Description</TableHead>
                     <TableHead>Category</TableHead>
-                    <TableHead>Trigger</TableHead>
+                    <TableHead>Reflection</TableHead>
                     <TableHead className="text-right">Amount</TableHead>
                     <TableHead className="w-[50px]"></TableHead>
                   </TableRow>
@@ -266,21 +315,24 @@ export function Transactions() {
                           </span>
                         </TableCell>
                         <TableCell>
-                          {tx.triggerName ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs bg-muted text-muted-foreground">
-                              <span>{tx.triggerEmoji}</span> {tx.triggerName}
+                          {tx.purchaseValue && PURCHASE_VALUE_BADGES[tx.purchaseValue as PurchaseValue] ? (
+                            <span
+                              className={cn(
+                                "inline-flex items-center px-2 py-1 rounded-md text-xs font-medium",
+                                PURCHASE_VALUE_BADGES[tx.purchaseValue as PurchaseValue].className
+                              )}
+                            >
+                              {PURCHASE_VALUE_BADGES[tx.purchaseValue as PurchaseValue].label}
                             </span>
                           ) : (
-                            <span className="text-xs text-muted-foreground">Planned</span>
+                            <span className="text-xs text-muted-foreground">—</span>
                           )}
                         </TableCell>
-                        <TableCell className="text-right font-semibold">
-                          {formatCurrency(tx.amount)}
-                        </TableCell>
+                        <TableCell className="text-right font-semibold">{formatCurrency(tx.amount)}</TableCell>
                         <TableCell>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             className="h-8 w-8 text-muted-foreground hover:text-destructive"
                             onClick={() => deleteMutation.mutate({ id: tx.id })}
                             disabled={deleteMutation.isPending}

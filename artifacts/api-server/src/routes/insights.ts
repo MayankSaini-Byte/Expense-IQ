@@ -85,7 +85,7 @@ router.get("/insights/dashboard", async (req, res): Promise<void> => {
       totalSpent,
       totalBudget,
       savingsRate,
-      topTrigger: topTrigger ?? null,
+      topTrigger: topTrigger ?? undefined,
       topTriggerAmount,
       transactionCount: txs.length,
       avgDailySpend,

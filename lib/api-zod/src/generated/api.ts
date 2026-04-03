@@ -33,6 +33,10 @@ export const ListTransactionsResponseItem = zod.object({
   triggerId: zod.number().optional(),
   triggerName: zod.string().optional(),
   triggerEmoji: zod.string().optional(),
+  purchaseValue: zod
+    .enum(["essential", "worthwhile", "impulse", "regret"])
+    .optional()
+    .describe("How worthwhile was this purchase?"),
   date: zod.string(),
   note: zod.string().optional(),
   createdAt: zod.string(),
@@ -47,6 +51,10 @@ export const CreateTransactionBody = zod.object({
   description: zod.string(),
   categoryId: zod.number(),
   triggerId: zod.number().optional(),
+  purchaseValue: zod
+    .enum(["essential", "worthwhile", "impulse", "regret"])
+    .optional()
+    .describe("How worthwhile was this purchase?"),
   date: zod.string(),
   note: zod.string().optional(),
 });
@@ -67,6 +75,10 @@ export const GetTransactionResponse = zod.object({
   triggerId: zod.number().optional(),
   triggerName: zod.string().optional(),
   triggerEmoji: zod.string().optional(),
+  purchaseValue: zod
+    .enum(["essential", "worthwhile", "impulse", "regret"])
+    .optional()
+    .describe("How worthwhile was this purchase?"),
   date: zod.string(),
   note: zod.string().optional(),
   createdAt: zod.string(),
@@ -187,6 +199,10 @@ export const GetRecentActivityResponseItem = zod.object({
   triggerId: zod.number().optional(),
   triggerName: zod.string().optional(),
   triggerEmoji: zod.string().optional(),
+  purchaseValue: zod
+    .enum(["essential", "worthwhile", "impulse", "regret"])
+    .optional()
+    .describe("How worthwhile was this purchase?"),
   date: zod.string(),
   note: zod.string().optional(),
   createdAt: zod.string(),

@@ -5,6 +5,7 @@
  * Expense IQ API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { TransactionPurchaseValue } from "./transactionPurchaseValue";
 
 export interface Transaction {
   id: number;
@@ -15,6 +16,8 @@ export interface Transaction {
   triggerId?: number;
   triggerName?: string;
   triggerEmoji?: string;
+  /** How worthwhile was this purchase? */
+  purchaseValue?: TransactionPurchaseValue;
   date: string;
   note?: string;
   createdAt: string;

@@ -9,6 +9,7 @@
 export * from "./category";
 export * from "./categorySpend";
 export * from "./createTransactionBody";
+export * from "./createTransactionBodyPurchaseValue";
 export * from "./dashboardInsights";
 export * from "./getDashboardInsightsParams";
 export * from "./getRecentActivityParams";
@@ -17,6 +18,7 @@ export * from "./getSpendingByTriggerParams";
 export * from "./healthStatus";
 export * from "./listTransactionsParams";
 export * from "./transaction";
+export * from "./transactionPurchaseValue";
 export * from "./trigger";
 export * from "./triggerSpend";
 export * from "./weeklySpend";

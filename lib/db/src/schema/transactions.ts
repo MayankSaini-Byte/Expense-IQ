@@ -10,6 +10,7 @@ export const transactionsTable = pgTable("transactions", {
   description: text("description").notNull(),
   categoryId: integer("category_id").notNull().references(() => categoriesTable.id),
   triggerId: integer("trigger_id").references(() => triggersTable.id),
+  purchaseValue: text("purchase_value"),
   date: date("date").notNull(),
   note: text("note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
