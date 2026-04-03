@@ -98,6 +98,11 @@ router.get("/transactions/:id", async (req, res): Promise<void> => {
   res.json(GetTransactionResponse.parse(enriched));
 });
 
+router.delete("/transactions", async (_req, res): Promise<void> => {
+  await db.delete(transactionsTable);
+  res.sendStatus(204);
+});
+
 router.delete("/transactions/:id", async (req, res): Promise<void> => {
   const params = DeleteTransactionParams.safeParse(req.params);
   if (!params.success) {
